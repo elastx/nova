@@ -7418,7 +7418,7 @@ class LibvirtConnTestCase(test.NoDBTestCase,
         return (service_ref, compute_ref)
 
     def test_get_guest_config_with_pci_passthrough_kvm(self):
-        self.flags(virt_type='kvm', hostdev_rom_bar='off', group='libvirt')
+        self.flags(virt_type='kvm', group='libvirt')
         service_ref, compute_ref = self._create_fake_service_compute()
 
         instance = objects.Instance(**self.test_instance)
@@ -7458,8 +7458,26 @@ class LibvirtConnTestCase(test.NoDBTestCase,
                 self.assertEqual(dev.bus, "00")
                 self.assertEqual(dev.slot, "00")
                 self.assertEqual(dev.function, "1")
-                self.assertEqual(dev.rom_bar, "off")
+                self.assertIsNone(dev.rom_bar)
         self.assertEqual(had_pci, 1)
+
+    def test_get_guest_pci_device_rom_bar(self):
+        self.flags(virt_type='kvm', hostdev_rom_bar='off', group='libvirt')
+        drvr = libvirt_driver.LibvirtDriver(fake.FakeVirtAPI(), True)
+        dev = drvr._get_guest_pci_device(
+            objects.PciDevice(address='0000:00:00.1'))
+
+        self.assertEqual(dev.rom_bar, 'off')
+        expected = """
+            <hostdev mode="subsystem" type="pci" managed="yes">
+                <source>
+                    <address bus="0x00" domain="0x0000" function="0x1"
+                             slot="0x00"/>
+                </source>
+                <rom bar="off"/>
+            </hostdev>
+            """
+        self.assertXmlEqual(expected, dev.to_xml())
 
     def test_get_guest_config_os_command_line_through_image_meta(self):
         self.flags(virt_type="kvm",

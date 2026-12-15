@@ -908,6 +908,13 @@ Set the ROM BAR for PCI host devices.
 
 If unset, the hypervisor default is used. Set to ``off`` to hide the ROM BAR
 from guests, or ``on`` to expose it.
+
+This applies to devices assigned via the PCI passthrough whitelist and
+accelerator requests. It does not apply to SR-IOV direct-physical ports,
+whose hostdev configuration is built separately.
+
+The setting takes effect when the instance's domain XML is regenerated, for
+example on a hard reboot, migration or resize.
 """),
 ]
 
