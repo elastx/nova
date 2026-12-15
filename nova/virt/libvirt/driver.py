@@ -5589,12 +5589,17 @@ class LibvirtDriver(driver.ComputeDriver):
         if CONF.libvirt.virt_type in ('kvm', 'qemu'):
             pcidev.managed = 'yes'
 
+    def _set_rom_bar(self, pcidev):
+        if CONF.libvirt.hostdev_rom_bar:
+            pcidev.rom_bar = CONF.libvirt.hostdev_rom_bar
+
     def _get_guest_pci_device(self, pci_device):
 
         dbsf = pci_utils.parse_address(pci_device.address)
         dev = vconfig.LibvirtConfigGuestHostdevPCI()
         dev.domain, dev.bus, dev.slot, dev.function = dbsf
         self._set_managed_mode(dev)
+        self._set_rom_bar(dev)
 
         return dev
 
@@ -7156,6 +7161,7 @@ class LibvirtDriver(driver.ComputeDriver):
                 pci_addr['domain'], pci_addr['bus'],
                 pci_addr['device'], pci_addr['function'])
             self._set_managed_mode(dev)
+            self._set_rom_bar(dev)
 
             guest.add_device(dev)
 

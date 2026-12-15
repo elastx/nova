@@ -7458,7 +7458,26 @@ class LibvirtConnTestCase(test.NoDBTestCase,
                 self.assertEqual(dev.bus, "00")
                 self.assertEqual(dev.slot, "00")
                 self.assertEqual(dev.function, "1")
+                self.assertIsNone(dev.rom_bar)
         self.assertEqual(had_pci, 1)
+
+    def test_get_guest_pci_device_rom_bar(self):
+        self.flags(virt_type='kvm', hostdev_rom_bar='off', group='libvirt')
+        drvr = libvirt_driver.LibvirtDriver(fake.FakeVirtAPI(), True)
+        dev = drvr._get_guest_pci_device(
+            objects.PciDevice(address='0000:00:00.1'))
+
+        self.assertEqual(dev.rom_bar, 'off')
+        expected = """
+            <hostdev mode="subsystem" type="pci" managed="yes">
+                <source>
+                    <address bus="0x00" domain="0x0000" function="0x1"
+                             slot="0x00"/>
+                </source>
+                <rom bar="off"/>
+            </hostdev>
+            """
+        self.assertXmlEqual(expected, dev.to_xml())
 
     def test_get_guest_config_os_command_line_through_image_meta(self):
         self.flags(virt_type="kvm",
@@ -20393,6 +20412,24 @@ class LibvirtConnTestCase(test.NoDBTestCase,
     def test_get_guest_config_parallels_volume(self):
         self._test_get_guest_config_parallels_volume(fields.VMMode.EXE, 5)
         self._test_get_guest_config_parallels_volume(fields.VMMode.HVM, 7)
+
+    def test_guest_add_accel_pci_devices_rom_bar(self):
+        self.flags(hostdev_rom_bar='off', group='libvirt')
+        drvr = libvirt_driver.LibvirtDriver(fake.FakeVirtAPI(), False)
+        guest = mock.Mock()
+        accel_info = [{
+            'attach_handle_info': {
+                'domain': '0000',
+                'bus': '00',
+                'device': '01',
+                'function': '0',
+            },
+        }]
+
+        drvr._guest_add_accel_pci_devices(guest, accel_info)
+
+        dev = guest.add_device.call_args[0][0]
+        self.assertEqual(dev.rom_bar, 'off')
 
     @mock.patch('nova.virt.libvirt.driver.LibvirtDriver.'
                 '_guest_add_accel_pci_devices')

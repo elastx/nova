@@ -2206,6 +2206,7 @@ class LibvirtConfigGuestHostdevPCI(LibvirtConfigGuestHostdev):
         self.function = None
 
         self.alias = None
+        self.rom_bar = None
 
     def __eq__(self, other):
         if not isinstance(other, LibvirtConfigGuestHostdevPCI):
@@ -2234,6 +2235,8 @@ class LibvirtConfigGuestHostdevPCI(LibvirtConfigGuestHostdev):
         source = etree.Element("source")
         source.append(address)
         dev.append(source)
+        if self.rom_bar is not None:
+            dev.append(etree.Element("rom", bar=self.rom_bar))
         return dev
 
     def parse_dom(self, xmldoc):
@@ -2248,6 +2251,8 @@ class LibvirtConfigGuestHostdevPCI(LibvirtConfigGuestHostdev):
                         self.function = sub.get('function')
             elif c.tag == 'alias':
                 self.alias = c.get('name')
+            elif c.tag == 'rom':
+                self.rom_bar = c.get('bar')
 
 
 class LibvirtConfigGuestHostdevMDEV(LibvirtConfigGuestHostdev):
