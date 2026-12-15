@@ -901,6 +901,14 @@ Related options:
 * :oslo.config:option:`libvirt.device_detach_attempts`
 
 """),
+    cfg.StrOpt('hostdev_rom_bar',
+               choices=['on', 'off'],
+               help="""
+Set the ROM BAR for PCI host devices.
+
+If unset, the hypervisor default is used. Set to ``off`` to hide the ROM BAR
+from guests, or ``on`` to expose it.
+"""),
 ]
 
 libvirt_imagebackend_opts = [

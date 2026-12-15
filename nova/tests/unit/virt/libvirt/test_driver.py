@@ -7418,7 +7418,7 @@ class LibvirtConnTestCase(test.NoDBTestCase,
         return (service_ref, compute_ref)
 
     def test_get_guest_config_with_pci_passthrough_kvm(self):
-        self.flags(virt_type='kvm', group='libvirt')
+        self.flags(virt_type='kvm', hostdev_rom_bar='off', group='libvirt')
         service_ref, compute_ref = self._create_fake_service_compute()
 
         instance = objects.Instance(**self.test_instance)
@@ -7458,6 +7458,7 @@ class LibvirtConnTestCase(test.NoDBTestCase,
                 self.assertEqual(dev.bus, "00")
                 self.assertEqual(dev.slot, "00")
                 self.assertEqual(dev.function, "1")
+                self.assertEqual(dev.rom_bar, "off")
         self.assertEqual(had_pci, 1)
 
     def test_get_guest_config_os_command_line_through_image_meta(self):
@@ -20393,6 +20394,24 @@ class LibvirtConnTestCase(test.NoDBTestCase,
     def test_get_guest_config_parallels_volume(self):
         self._test_get_guest_config_parallels_volume(fields.VMMode.EXE, 5)
         self._test_get_guest_config_parallels_volume(fields.VMMode.HVM, 7)
+
+    def test_guest_add_accel_pci_devices_rom_bar(self):
+        self.flags(hostdev_rom_bar='off', group='libvirt')
+        drvr = libvirt_driver.LibvirtDriver(fake.FakeVirtAPI(), False)
+        guest = mock.Mock()
+        accel_info = [{
+            'attach_handle_info': {
+                'domain': '0000',
+                'bus': '00',
+                'device': '01',
+                'function': '0',
+            },
+        }]
+
+        drvr._guest_add_accel_pci_devices(guest, accel_info)
+
+        dev = guest.add_device.call_args[0][0]
+        self.assertEqual(dev.rom_bar, 'off')
 
     @mock.patch('nova.virt.libvirt.driver.LibvirtDriver.'
                 '_guest_add_accel_pci_devices')

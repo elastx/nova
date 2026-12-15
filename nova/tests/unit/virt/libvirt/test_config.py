@@ -1570,6 +1570,16 @@ class LibvirtConfigGuestHostdevPCI(LibvirtConfigBaseTest):
             </hostdev>
             """
 
+    expected_rom_bar = """
+            <hostdev mode="subsystem" type="pci" managed="yes">
+                <source>
+                    <address bus="0x11" domain="0x1234" function="0x3"
+                             slot="0x22" />
+                </source>
+                <rom bar="off"/>
+            </hostdev>
+            """
+
     def test_config_guest_hosdev_pci(self):
         hostdev = config.LibvirtConfigGuestHostdevPCI()
         hostdev.domain = "1234"
@@ -1590,6 +1600,21 @@ class LibvirtConfigGuestHostdevPCI(LibvirtConfigBaseTest):
         self.assertEqual(obj.bus, '0x11')
         self.assertEqual(obj.slot, '0x22')
         self.assertEqual(obj.function, '0x3')
+
+    def test_config_guest_hostdev_pci_rom_bar(self):
+        hostdev = config.LibvirtConfigGuestHostdevPCI()
+        hostdev.domain = "1234"
+        hostdev.bus = "11"
+        hostdev.slot = "22"
+        hostdev.function = "3"
+        hostdev.rom_bar = "off"
+        xml = hostdev.to_xml()
+        self.assertXmlEqual(self.expected_rom_bar, xml)
+
+    def test_parse_guest_hostdev_pci_rom_bar(self):
+        obj = config.LibvirtConfigGuestHostdevPCI()
+        obj.parse_str(self.expected_rom_bar)
+        self.assertEqual(obj.rom_bar, 'off')
 
     def test_parse_guest_hosdev_usb(self):
         xmldoc = """<hostdev mode='subsystem' type='usb'>
